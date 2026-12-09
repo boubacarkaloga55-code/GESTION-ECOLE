@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gestion École</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Mise en page : un bandeau avec 3 onglets (Élèves, Professeurs, Argent), puis des listes simples à gros boutons. Sarcelle profonde, vert pour les entrées, rouge pour les sorties. */
+:root{
+  --bg:#f3f6f6; --surface:#ffffff; --ink:#14292b; --muted:#5d7173; --line:#dbe4e4;
+  --accent:#0e6b6b; --accent-ink:#ffffff; --accent-soft:#dff0ee;
+  --ok:#1b7a43; --ok-soft:#dff3e6; --warn:#a15c00; --warn-soft:#fbecd0; --bad:#b3261e; --bad-soft:#f9dedb;
+  --font-head:'Space Grotesk',system-ui,sans-serif; --font-body:'Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1a1b; --surface:#152426; --ink:#e4efef; --muted:#93aaac; --line:#254042;
+  --accent:#4fc3bd; --accent-ink:#06201f; --accent-soft:#183a3a;
+  --ok:#6fd49a; --ok-soft:#173a26; --warn:#f0b659; --warn-soft:#3d2d10; --bad:#f19088; --bad-soft:#42201d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1a1b; --surface:#152426; --ink:#e4efef; --muted:#93aaac; --line:#254042;
+  --accent:#4fc3bd; --accent-ink:#06201f; --accent-soft:#183a3a;
+  --ok:#6fd49a; --ok-soft:#173a26; --warn:#f0b659; --warn-soft:#3d2d10; --bad:#f19088; --bad-soft:#42201d; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body)}
+.wrap{max-width:900px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{background:var(--surface);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:14px 0}
+.brand{font:700 20px var(--font-head)}
+.brand small{display:block;font:400 13px var(--font-body);color:var(--muted)}
+.tabs{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
+h2{font:700 18px var(--font-head);margin:26px 0 10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:6px}
+.kpis .big{margin:0;padding:12px 14px}
+.kpis .big b{font-size:20px}
+.tabs a{flex:1 0 auto;text-align:center;padding:12px 12px;font:600 16px var(--font-head);color:var(--muted);text-decoration:none;border-bottom:3px solid transparent}
+.tabs a[aria-current="page"]{color:var(--accent);border-bottom-color:var(--accent)}
+main{padding-block:24px 60px}
+h1{font:700 26px/1.2 var(--font-head);margin:0 0 16px}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:11px 12px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 16px;cursor:pointer;font-weight:600;white-space:nowrap;text-decoration:none;display:inline-block;color:var(--ink)}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.in{background:var(--ok);color:#fff;border-color:var(--ok)}
+.btn.out{background:var(--bad);color:#fff;border-color:var(--bad)}
+.btn.wa{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.btn.danger{color:var(--bad)}
+.btn.sm{padding:7px 12px;font-size:14px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:flex-end}
+.bar .grow{flex:1;min-width:180px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.item .main{min-width:0;flex:1 1 200px}
+.item .main b{font-size:17px;display:block;overflow-wrap:anywhere}
+.item small{color:var(--muted)}
+.item .btns{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:inline-block;padding:3px 12px;border-radius:99px;font-size:14px;font-weight:600;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)}
+.amt{font:700 17px var(--font-head);font-variant-numeric:tabular-nums;white-space:nowrap}
+.amt.in{color:var(--ok)} .amt.out{color:var(--bad)}
+.big{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.big span{color:var(--muted);font-size:14px}
+.big b{display:block;font:700 34px/1.2 var(--font-head);font-variant-numeric:tabular-nums}
+.big.pos b{color:var(--ok)} .big.neg b{color:var(--bad)}
+.empty{padding:28px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:10px}
+.notice{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.notice span{flex:1;min-width:200px}
+.overlay{position:fixed;inset:0;background:rgba(5,20,20,.55);display:flex;align-items:flex-start;justify-content:center;padding:20px 16px;overflow-y:auto;z-index:20}
+.modal{background:var(--surface);border-radius:12px;width:100%;max-width:440px;padding:20px;margin-block:auto}
+.modal h2{font:700 20px var(--font-head);margin:0 0 14px}
+.modal .f{margin-bottom:12px}
+label{display:block;font-size:14px;font-weight:500;color:var(--muted);margin-bottom:4px}
+.modal .row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+details{margin-top:30px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+summary{cursor:pointer;font-weight:600}
+details p{color:var(--muted);font-size:14px}
+textarea{min-height:110px;font:12px/1.4 ui-monospace,Menlo,monospace}
+.gap{display:grid;gap:10px;margin-top:12px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+body{margin:0}[hidden]{display:none!important}</style></head><body>
+<!-- DÉBUT SYSTÈME DE LICENCE + BANDEAU ESSAI -->
+<style>
+  #bandeau-essai {
+    display: none;
+    background: #1e293b;
+    color: #f8fafc;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    padding: 8px 12px;
+    text-align: center;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #334155;
+  }
+  #bandeau-essai button {
+    background: #16a34a;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  #ecran-licence {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(15, 23, 42, 0.97);
+    z-index: 999999;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .carte-licence {
+    background: #ffffff;
+    color: #1e293b;
+    max-width: 400px;
+    width: 100%;
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);
+  }
+  .carte-licence h2 { margin: 0 0 10px; color: #dc2626; font-size: 22px; }
+  .carte-licence p { font-size: 14px; color: #475569; line-height: 1.5; margin-bottom: 16px; }
+  .prix-box {
+    background: #f1f5f9;
+    padding: 12px;
+    border-radius: 10px;
+    font-weight: bold;
+    font-size: 18px;
+    color: #0f172a;
+    margin-bottom: 16px;
+  }
+  .btn-wa {
+    display: block;
+    background: #16a34a;
+    color: #ffffff;
+    text-decoration: none;
+    padding: 14px;
+    border-radius: 10px;
+    font-weight: bold;
+    font-size: 15px;
+    margin-bottom: 18px;
+  }
+  .input-code {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 16px;
+    text-align: center;
+    text-transform: uppercase;
+    box-sizing: border-box;
+    margin-bottom: 10px;
+  }
+  .btn-activer {
+    width: 100%;
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    padding: 13px;
+    border-radius: 10px;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  #msg-erreur { color: #dc2626; font-size: 13px; margin-top: 8px; display: none; }
+</style>
+
+<div id="bandeau-essai">
+  <span id="texte-jours-restants">⏳ Essai gratuit</span>
+  <button onclick="ouvrirEcranLicence()">Activer (7 500 F)</button>
+</div>
+
+<div id="ecran-licence">
+  <div class="carte-licence">
+    <h2 id="titre-licence">🔒 Période d'essai terminée</h2>
+    <p>Votre essai gratuit de 7 jours est expiré. Pour continuer à utiliser l'application et accéder à vos données, activez votre licence mensuelle.</p>
+    <div class="prix-box">Abonnement : 7 500 FCFA / mois</div>
+    <a class="btn-wa" id="lien-wa" href="#" target="_blank" rel="noopener" style="display:none">
+      💬 Payer & Demander le code (WhatsApp)
+    </a>
+    <input type="text" id="champ-code" class="input-code" placeholder="Entrez le code d'activation">
+    <button class="btn-activer" onclick="verifierCodeLicence()">Débloquer l'application</button>
+    <div id="msg-erreur">Code invalide ou expiré. Contactez le support.</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // === CODES SECRETS À MODIFIER CHAQUE MOIS SUR GITHUB ===
+  const CODES_VALIDES = ["ECOLE2026", "AVENIR7500", "PRO223"];
+  const NUMERO_WHATSAPP = ""; // TON numéro avec indicatif, sans + ni espaces, ex : "22370123456"
+  const DUREE_ESSAI_JOURS = 7;
+  const DUREE_LICENCE_JOURS = 30;
+  // =====================================================
+
+  const maintenant = Date.now();
+  const jourEnMs = 24 * 60 * 60 * 1000;
+
+  let debutEssai = localStorage.getItem("app_debut_essai");
+  if (!debutEssai) {
+    debutEssai = maintenant;
+    localStorage.setItem("app_debut_essai", debutEssai);
+  }
+
+  const finLicence = parseInt(localStorage.getItem("app_fin_licence") || "0", 10);
+  const tempsEcoule = maintenant - parseInt(debutEssai, 10);
+  const essaiExpire = tempsEcoule > (DUREE_ESSAI_JOURS * jourEnMs);
+  const licenceActive = maintenant <= finLicence;
+
+  window.addEventListener("DOMContentLoaded", function() {
+    if (NUMERO_WHATSAPP) {
+      const a = document.getElementById("lien-wa");
+      a.href = "https://wa.me/" + NUMERO_WHATSAPP + "?text=" + encodeURIComponent("Bonjour, je veux activer ma licence Gestion École. Nom de l'école : ");
+      a.style.display = "block";
+    }
+    if (!licenceActive) {
+      if (essaiExpire) {
+        document.getElementById("ecran-licence").style.display = "flex";
+      } else {
+        const joursRestants = Math.ceil(((DUREE_ESSAI_JOURS * jourEnMs) - tempsEcoule) / jourEnMs);
+        document.getElementById("texte-jours-restants").textContent = "⏳ Essai gratuit : " + joursRestants + " jour(s) restant(s)";
+        document.getElementById("bandeau-essai").style.display = "flex";
+      }
+    }
+  });
+
+  window.ouvrirEcranLicence = function() {
+    document.getElementById("titre-licence").textContent = "🔑 Activation de licence";
+    document.getElementById("ecran-licence").style.display = "flex";
+  };
+
+  window.verifierCodeLicence = function() {
+    const saisie = document.getElementById("champ-code").value.trim().toUpperCase();
+    if (CODES_VALIDES.includes(saisie)) {
+      const nouvelleExpiration = Date.now() + (DUREE_LICENCE_JOURS * jourEnMs);
+      localStorage.setItem("app_fin_licence", nouvelleExpiration);
+      document.getElementById("ecran-licence").style.display = "none";
+      document.getElementById("bandeau-essai").style.display = "none";
+      alert("✅ Licence activée avec succès pour 30 jours !");
+    } else {
+      document.getElementById("msg-erreur").style.display = "block";
+    }
+  };
+})();
+</script>
+<!-- FIN SYSTÈME DE LICENCE -->
+
+
+<header><div class="wrap">
+  <div class="top"><div class="brand">Gestion École<small id="schoolName"></small></div></div>
+  <nav class="tabs" aria-label="Navigation">
+    <a href="#accueil" data-v="accueil">Tableau de bord</a>
+    <a href="#eleves" data-v="eleves">Élèves</a>
+    <a href="#professeurs" data-v="professeurs">Professeurs</a>
+    <a href="#argent" data-v="argent">Argent</a>
+  </nav>
+</div></header>
+<div class="wrap"><main id="main"></main></div>
+<div id="modalRoot"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function(){
+const KEY='gestion-ecole-v2', CC='223';
+const CLASSES=['Maternelle','1ère année','2e année','3e année','4e année','5e année','6e année','7e année','8e année','9e année','10e','11e','12e'];
+const $=(s,r=document)=>r.querySelector(s);
+const today=()=>new Date().toISOString().slice(0,10);
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=new Intl.NumberFormat('fr-FR');
+const money=n=>nf.format(Math.round(n||0)).replace(/[  ]/g,' ')+' FCFA';
+const dfr=d=>d?d.split('-').reverse().join('/'):'';
+const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+
+function seed(){
+  const y=new Date().toISOString().slice(0,8);
+  return {settings:{school:'Mon école'},
+   students:[{id:'s1',nom:'Aminata Traoré',classe:'4e année',frais:120000,tel:'70 12 34 56',demo:1},
+             {id:'s2',nom:'Ibrahim Coulibaly',classe:'6e année',frais:150000,tel:'66 98 76 54',demo:1}],
+   teachers:[{id:'t1',nom:'Souleymane Keïta',matiere:'Mathématiques',salaire:90000,tel:'65 11 22 33',demo:1}],
+   payments:[{id:'p1',studentId:'s1',date:y+'02',montant:60000,demo:1},{id:'p2',studentId:'s2',date:y+'03',montant:150000,demo:1}],
+   expenses:[{id:'e1',date:y+'05',libelle:'Craies et cahiers',montant:25000,demo:1}]};
+}
+function load(){
+  try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.students)return d}catch(e){}
+  try{const o=JSON.parse(localStorage.getItem('gestion-ecole-v1')||'null');
+    if(o&&o.students){const full=x=>((x.prenom||'')+' '+(x.nom||'')).trim();
+      return {settings:{school:(o.settings&&o.settings.school)||'Mon école'},
+        students:o.students.map(s=>({id:s.id,nom:full(s),classe:s.classe,frais:s.frais,tel:s.tel,demo:s.demo})),
+        teachers:(o.teachers||[]).map(t=>({id:t.id,nom:full(t),matiere:t.matiere,salaire:t.salaire,tel:t.tel,demo:t.demo})),
+        payments:(o.payments||[]).map(p=>({id:p.id,studentId:p.studentId,date:p.date,montant:p.montant,demo:p.demo})),
+        expenses:(o.expenses||[]).map(e=>({id:e.id,date:e.date,libelle:e.libelle,montant:e.montant,demo:e.demo}))}}}catch(e){}
+  return seed();
+}
+let db=load(), memoryOnly=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){memoryOnly=true}}
+
+const paidBy=id=>sum(db.payments.filter(p=>p.studentId===id).map(p=>p.montant));
+const studentName=id=>{const s=db.students.find(x=>x.id===id);return s?s.nom:'(élève supprimé)'};
+const hasDemo=()=>[db.students,db.teachers,db.payments,db.expenses].some(l=>l.some(x=>x.demo));
+const waBtn=(tel,msg)=>{let d=String(tel||'').replace(/[^\d+]/g,'');if(!d)return '';
+  if(d[0]==='+')d=d.slice(1);else if(d.startsWith('00'))d=d.slice(2);else d=CC+d.replace(/^0+/,'');
+  return d.length<9?'':`<a class="btn sm wa" href="https://wa.me/${d}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a>`};
+
+/* ---------- formulaires courts ---------- */
+const FORMS={
+ students:{title:"Élève",list:'students',fields:()=>[['nom','Nom complet','text',1],['classe','Classe','select',1,CLASSES],['frais',"Frais de l'année (FCFA)",'number',1],['tel','Téléphone du parent','text']]},
+ teachers:{title:'Professeur',list:'teachers',fields:()=>[['nom','Nom complet','text',1],['matiere','Matière','text',1],['salaire','Salaire par mois (FCFA)','number',1],['tel','Téléphone','text']]},
+ in:{title:'Argent reçu',list:'payments',fields:()=>[['studentId','Élève','select',1,db.students.map(s=>[s.id,s.nom+' ('+s.classe+')'])],['montant','Montant reçu (FCFA)','number',1],['date','Date','date',1]]},
+ out:{title:'Argent sorti',list:'expenses',fields:()=>[['libelle','Pour quoi ?','text',1],['montant','Montant (FCFA)','number',1],['date','Date','date',1]]}
+};
+function openForm(kind,id){
+  const F=FORMS[kind], item=id?db[F.list].find(x=>x.id===id):{};
+  if(kind==='in'&&!db.students.length){toast("Ajoutez d'abord un élève.");return}
+  const def={date:today(),classe:CLASSES[0]};
+  const html=F.fields().map(([k,label,type,req,opts])=>{
+    const v=item[k]??def[k]??'';
+    const inp=type==='select'
+      ?`<select id="f_${k}" name="${k}">${opts.map(o=>{const a=Array.isArray(o)?o:[o,o];return `<option value="${esc(a[0])}"${a[0]===v?' selected':''}>${esc(a[1])}</option>`}).join('')}</select>`
+      :`<input id="f_${k}" name="${k}" type="${type}" value="${esc(v)}"${req?' required':''}${type==='number'?' min="0" step="any" inputmode="decimal"':''}>`;
+    return `<div class="f"><label for="f_${k}">${label}</label>${inp}</div>`}).join('');
+  $('#modalRoot').innerHTML=`<div class="overlay"><form class="modal" id="mf" data-kind="${kind}" data-id="${id||''}"><h2>${id?'Modifier':'Ajouter'} : ${F.title}</h2>${html}
+   <div class="row"><button type="button" class="btn" data-act="closeModal">Annuler</button><button class="btn primary" type="submit">Enregistrer</button></div></form></div>`;
+  const f=$('#mf input,#mf select');if(f)f.focus();
+}
+const closeModal=()=>{$('#modalRoot').innerHTML=''};
+function toast(msg){
+  const t=document.createElement('div');t.textContent=msg;
+  t.style.cssText='position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;z-index:50;font-size:14px;max-width:90vw';
+  document.body.appendChild(t);setTimeout(()=>t.remove(),2600);
+}
+
+/* ---------- vues ---------- */
+let view='accueil', q='', jour=today();
+const banner=()=>hasDemo()?`<div class="notice"><span>Ces lignes sont des exemples. Supprimez-les avant de saisir vos vraies données.</span><button class="btn sm" data-act="clearDemo">Supprimer les exemples</button></div>`:'';
+const match=(...v)=>!q||v.join(' ').toLowerCase().includes(q.toLowerCase());
+const delBtn=(kind,id)=>`<button class="btn sm danger" data-act="del" data-kind="${kind}" data-id="${id}">Supprimer</button>`;
+const editBtn=(kind,id)=>`<button class="btn sm" data-act="edit" data-kind="${kind}" data-id="${id}">Modifier</button>`;
+
+function listEleves(){
+  const rows=db.students.filter(s=>match(s.nom,s.classe,s.tel)).sort((a,b)=>a.nom.localeCompare(b.nom)).map(s=>{
+    const paid=paidBy(s.id), rest=(+s.frais||0)-paid;
+    const pill=rest<=0?'<span class="pill ok">Tout payé</span>':`<span class="pill ${paid>0?'warn':'bad'}">Reste ${money(rest)}</span>`;
+    const msg=`Bonjour, ici l'école ${db.settings.school||''}. `+(rest>0?`Il reste ${money(rest)} à régler pour la scolarité de ${s.nom} (${s.classe}). Merci.`:`La scolarité de ${s.nom} (${s.classe}) est entièrement réglée. Merci.`);
+    return `<div class="item"><div class="main"><b>${esc(s.nom)}</b><small>${esc(s.classe)}${s.tel?' · '+esc(s.tel):''}</small></div>${pill}<div class="btns">${waBtn(s.tel,msg)}${editBtn('students',s.id)}${delBtn('students',s.id)}</div></div>`});
+  return rows.length?rows.join(''):`<div class="empty">Aucun élève. Appuyez sur « Ajouter un élève ».</div>`;
+}
+function listProfs(){
+  const rows=db.teachers.filter(t=>match(t.nom,t.matiere,t.tel)).sort((a,b)=>a.nom.localeCompare(b.nom)).map(t=>
+   `<div class="item"><div class="main"><b>${esc(t.nom)}</b><small>${esc(t.matiere)}${t.tel?' · '+esc(t.tel):''}</small></div><span class="amt">${money(t.salaire)} / mois</span>
+    <div class="btns">${waBtn(t.tel,`Bonjour ${t.nom}, ici l'école ${db.settings.school||''}. `)}<button class="btn sm" data-act="paySalary" data-id="${t.id}">Payer le salaire</button>${editBtn('teachers',t.id)}${delBtn('teachers',t.id)}</div></div>`);
+  return rows.length?rows.join(''):`<div class="empty">Aucun professeur. Appuyez sur « Ajouter un professeur ».</div>`;
+}
+const dayData=d=>{
+  const P=db.payments.filter(p=>p.date===d),E=db.expenses.filter(e=>e.date===d);
+  const upTo=sum(db.payments.filter(p=>p.date<=d).map(p=>p.montant))-sum(db.expenses.filter(e=>e.date<=d).map(e=>e.montant));
+  return {P,E,r:sum(P.map(p=>p.montant)),x:sum(E.map(e=>e.montant)),end:upTo};
+};
+function listArgent(){
+  const ops=[...db.payments.map(p=>({k:'in',t:'in',id:p.id,date:p.date,label:studentName(p.studentId),montant:p.montant})),
+             ...db.expenses.map(e=>({k:'out',t:'out',id:e.id,date:e.date,label:e.libelle,montant:e.montant}))].sort((a,b)=>b.date.localeCompare(a.date));
+  return ops.length?ops.map(o=>`<div class="item"><div class="main"><b>${esc(o.label)}</b><small>${dfr(o.date)} · ${o.t==='in'?'Reçu':'Sorti'}</small></div><span class="amt ${o.t}">${o.t==='in'?'+':'−'} ${money(o.montant)}</span><div class="btns">${delBtn(o.k,o.id)}</div></div>`).join('')
+   :`<div class="empty">Aucune opération. Appuyez sur « Argent reçu » ou « Argent sorti ».</div>`;
+}
+function viewArgent(){
+  const rec=sum(db.payments.map(p=>p.montant)),dep=sum(db.expenses.map(e=>e.montant)),bal=rec-dep;
+  return `<h1>Argent</h1>${banner()}
+  <div class="big ${bal>=0?'pos':'neg'}"><span>En caisse</span><b>${money(bal)}</b></div>
+  <div class="bar"><button class="btn in" data-act="add" data-kind="in">+ Argent reçu</button><button class="btn out" data-act="add" data-kind="out">− Argent sorti</button></div>
+  <div class="bar"><div><label for="jour">Rapport du jour</label><input id="jour" type="date" value="${esc(jour)}"></div><button class="btn primary" data-act="pdf">Enregistrer le rapport en PDF</button></div>
+  <div id="list"></div>
+  <details><summary>Sauvegarde et réglages</summary>
+   <p>Les données sont gardées dans ce navigateur. Copiez la sauvegarde de temps en temps et gardez-la dans un message ou un fichier.</p>
+   <div class="gap"><div><label for="school">Nom de l'école</label><input id="school" value="${esc(db.settings.school)}"></div><button class="btn" data-act="saveSchool">Enregistrer le nom</button>
+   <textarea id="exp" readonly aria-label="Sauvegarde">${esc(JSON.stringify(db))}</textarea><button class="btn" data-act="copyExp">Copier la sauvegarde</button>
+   <textarea id="imp" placeholder="Collez ici une sauvegarde pour restaurer les données" aria-label="Restaurer"></textarea><button class="btn" data-act="doImport">Restaurer (remplace tout)</button></div></details>`;
+}
+function viewAccueil(){
+  const rec=sum(db.payments.map(p=>p.montant)),dep=sum(db.expenses.map(e=>e.montant)),bal=rec-dep;
+  const late=db.students.map(s=>({s,r:(+s.frais||0)-paidBy(s.id)})).filter(x=>x.r>0).sort((a,b)=>b.r-a.r);
+  const reste=sum(late.map(x=>x.r));
+  const ops=[...db.payments.map(p=>({t:'in',date:p.date,label:studentName(p.studentId),montant:p.montant})),...db.expenses.map(e=>({t:'out',date:e.date,label:e.libelle,montant:e.montant}))].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+  const lateHtml=late.length?late.slice(0,5).map(x=>`<div class="item"><div class="main"><b>${esc(x.s.nom)}</b><small>${esc(x.s.classe)}</small></div><span class="pill ${paidBy(x.s.id)>0?'warn':'bad'}">Reste ${money(x.r)}</span>${waBtn(x.s.tel,`Bonjour, ici l'école ${db.settings.school||''}. Il reste ${money(x.r)} à régler pour la scolarité de ${x.s.nom} (${x.s.classe}). Merci.`)}</div>`).join(''):'<div class="empty">Tous les élèves ont payé.</div>';
+  const opsHtml=ops.length?ops.map(o=>`<div class="item"><div class="main"><b>${esc(o.label)}</b><small>${dfr(o.date)} · ${o.t==='in'?'Reçu':'Sorti'}</small></div><span class="amt ${o.t}">${o.t==='in'?'+':'−'} ${money(o.montant)}</span></div>`).join(''):'<div class="empty">Aucune opération.</div>';
+  return `<h1>Tableau de bord</h1>${banner()}
+  <div class="big ${bal>=0?'pos':'neg'}"><span>En caisse</span><b>${money(bal)}</b></div>
+  <div class="kpis"><div class="big"><span>Élèves</span><b>${db.students.length}</b></div><div class="big"><span>Professeurs</span><b>${db.teachers.length}</b></div><div class="big"><span>Total reçu</span><b>${money(rec)}</b></div><div class="big"><span>Total sorti</span><b>${money(dep)}</b></div><div class="big"><span>Reste à percevoir</span><b>${money(reste)}</b></div></div>
+  <h2>Élèves qui doivent encore payer</h2>${lateHtml}
+  <h2>Dernières opérations</h2>${opsHtml}`;
+}
+const VIEWS={
+ accueil:viewAccueil,
+ eleves:()=>`<h1>Élèves</h1>${banner()}<div class="bar"><div class="grow"><input id="q" type="search" placeholder="Chercher un élève" aria-label="Chercher un élève" value="${esc(q)}"></div><button class="btn primary" data-act="add" data-kind="students">+ Ajouter un élève</button></div><div id="list"></div>`,
+ professeurs:()=>`<h1>Professeurs</h1>${banner()}<div class="bar"><div class="grow"><input id="q" type="search" placeholder="Chercher un professeur" aria-label="Chercher un professeur" value="${esc(q)}"></div><button class="btn primary" data-act="add" data-kind="teachers">+ Ajouter un professeur</button></div><div id="list"></div>`,
+ argent:viewArgent
+};
+const LISTS={eleves:listEleves,professeurs:listProfs,argent:listArgent};
+function render(){
+  $('#schoolName').textContent=db.settings.school||'';
+  document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $('#main').innerHTML=(memoryOnly?'<div class="notice"><span>Ce navigateur bloque l\'enregistrement : les données disparaîtront à la fermeture. Utilisez la sauvegarde.</span></div>':'')+VIEWS[view]();
+  renderList();
+}
+const renderList=()=>{const l=$('#list');if(l)l.innerHTML=LISTS[view]()};
+function route(){const h=location.hash.slice(1);const nv=VIEWS[h]?h:'accueil';if(nv!==view)q='';view=nv;render()}
+window.addEventListener('hashchange',route);
+
+/* ---------- rapport PDF ---------- */
+function deliver(blob,name){
+  const url=URL.createObjectURL(blob);
+  const showModal=()=>{$('#modalRoot').innerHTML=`<div class="overlay"><div class="modal"><h2>Rapport prêt</h2><p style="color:var(--muted)">Appuyez sur « Ouvrir le PDF ». Sur iPhone, utilisez ensuite le bouton de partage, puis « Enregistrer dans Fichiers ».</p><div class="gap"><a class="btn primary" style="text-align:center" href="${url}" target="_blank" rel="noopener">Ouvrir le PDF</a><a class="btn" style="text-align:center" href="${url}" download="${name}">Télécharger</a></div><div class="row"><button type="button" class="btn" data-act="closeModal">Fermer</button></div></div></div>`};
+  try{
+    const file=new File([blob],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:name}).then(()=>toast('PDF partagé.')).catch(e=>{if(e&&e.name==='AbortError')return;showModal()});
+      return;
+    }
+  }catch(e){}
+  showModal();
+}
+function savePdf(){
+  if(!window.jspdf){toast("Le module PDF n'a pas pu se charger. Rechargez la page.");return}
+  const d=jour,c=dayData(d),doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+  const L=15,R=195;let y=20;
+  const clean=v=>String(v==null?'':v).replace(/[^\x20-\xff]/g,' ');
+  const t=(v,x,yy,o)=>doc.text(clean(v),x,yy,o);
+  const nl=n=>{if(y+n>278){doc.addPage();y=20}};
+  doc.setFont('helvetica','bold');doc.setFontSize(17);t(db.settings.school||'Ecole',L,y);y+=8;
+  doc.setFontSize(12);t('Rapport de caisse',L,y);y+=6;
+  doc.setFont('helvetica','normal');doc.setFontSize(10);
+  t(new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),L,y);y+=4;
+  doc.setDrawColor(150);doc.line(L,y,R,y);y+=9;
+  const block=(title,rows,label,tot)=>{
+    nl(24);doc.setFont('helvetica','bold');doc.setFontSize(12);t(title,L,y);y+=7;
+    doc.setFont('helvetica','normal');doc.setFontSize(10);
+    if(!rows.length){t('Aucune opération.',L,y);y+=7}
+    rows.forEach(r=>{nl(7);t(String(r[0]).slice(0,60),L,y);t(r[1],R,y,{align:'right'});y+=6});
+    doc.line(L,y,R,y);y+=6;nl(8);doc.setFont('helvetica','bold');t(label,L,y);t(tot,R,y,{align:'right'});y+=11;
+  };
+  block('Argent reçu',c.P.map(p=>[studentName(p.studentId),money(p.montant)]),'Total reçu',money(c.r));
+  block('Argent sorti',c.E.map(e=>[e.libelle,money(e.montant)]),'Total sorti',money(c.x));
+  nl(40);doc.setFontSize(13);t('En caisse à la fin du jour',L,y);t(money(c.end),R,y,{align:'right'});y+=24;
+  doc.setFont('helvetica','normal');doc.setFontSize(10);
+  t('Caissier(e) : ______________________',L,y);t('Direction : ______________________',L+100,y);
+  deliver(doc.output('blob'),'caisse-'+d+'.pdf');
+}
+
+/* ---------- événements ---------- */
+const pending={};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const act=b.dataset.act,kind=b.dataset.kind,id=b.dataset.id;
+  if(act==='add')openForm(kind);
+  else if(act==='edit')openForm(kind,id);
+  else if(act==='closeModal')closeModal();
+  else if(act==='del'){
+    if(pending[id]){
+      const list=kind==='in'?'payments':kind==='out'?'expenses':kind;
+      db[list]=db[list].filter(x=>x.id!==id);
+      if(kind==='students')db.payments=db.payments.filter(p=>p.studentId!==id);
+      delete pending[id];save();render();toast('Supprimé.');
+    }else{pending[id]=1;b.textContent='Confirmer ?';setTimeout(()=>{delete pending[id];if(b.isConnected)b.textContent='Supprimer'},4000)}
+  }
+  else if(act==='paySalary'){
+    const t=db.teachers.find(x=>x.id===id);
+    db.expenses.push({id:uid(),date:today(),libelle:'Salaire '+t.nom,montant:t.salaire});
+    save();toast('Salaire ajouté aux sorties d\'argent.');
+  }
+  else if(act==='pdf')savePdf();
+  else if(act==='clearDemo'){
+    ['students','teachers','payments','expenses'].forEach(k=>db[k]=db[k].filter(x=>!x.demo));
+    db.payments=db.payments.filter(p=>db.students.some(s=>s.id===p.studentId));
+    save();render();toast('Exemples supprimés.');
+  }
+  else if(act==='saveSchool'){db.settings.school=$('#school').value.trim()||'Mon école';save();render();toast('Nom enregistré.')}
+  else if(act==='copyExp'){
+    const ta=$('#exp');ta.select();
+    (navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>toast('Sauvegarde copiée.')).catch(()=>toast('Texte sélectionné : copiez-le avec Ctrl+C.'));
+  }
+  else if(act==='doImport'){
+    try{const d=JSON.parse($('#imp').value);if(!d.students||!d.teachers)throw 0;
+      d.payments=d.payments||[];d.expenses=d.expenses||[];d.settings=d.settings||{school:'Mon école'};db=d;save();render();toast('Données restaurées.')}
+    catch(err){toast('Sauvegarde invalide : collez le texte complet.')}
+  }
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;renderList()}});
+document.addEventListener('change',e=>{if(e.target.id==='jour')jour=e.target.value||today()});
+document.addEventListener('submit',e=>{
+  const f=e.target.closest('#mf');if(!f)return;e.preventDefault();
+  const F=FORMS[f.dataset.kind],data={};
+  new FormData(f).forEach((v,k)=>{data[k]=typeof v==='string'?v.trim():v});
+  ['frais','salaire','montant'].forEach(k=>{if(k in data)data[k]=parseFloat(data[k])||0});
+  const id=f.dataset.id;
+  if(id){const o=db[F.list].find(x=>x.id===id);Object.assign(o,data);delete o.demo}
+  else db[F.list].push({id:uid(),...data});
+  save();closeModal();render();toast('Enregistré.');
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+route();
+})();
+</script>
+</body></html>
